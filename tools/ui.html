@@ -41,6 +41,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .set label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 .set input[type=number],.set select{width:100%;font:16px system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+#cam{width:100%;font:16px system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .chk{display:flex!important;gap:8px;align-items:center;margin-top:8px;color:var(--ink)!important}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
 .chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.chips button{min-height:36px;padding:0 10px;font-size:14px}
@@ -86,6 +87,8 @@ details li{margin-bottom:6px}
     <button id="bStopCam" disabled>Kamera stoppen</button>
     <button id="bReset" disabled>Hintergrund neu lernen</button>
   </div>
+  <div id="camW" hidden style="margin-top:10px"><label class="hint" for="cam">Kamera</label><select id="cam"></select>
+    <div class="hint">Tele-Kamera: weit entfernte Autos erscheinen größer. Weitwinkel: längere Messzone aus der Nähe.</div></div>
   <div id="zoomW" hidden style="margin-top:8px"><label class="hint" for="zoom">Zoom <span id="zoomV" class="num"></span></label><input id="zoom" type="range"></div>
   <div id="expW" hidden><label class="hint" for="exp">Belichtung <span id="expV" class="num"></span> (nachts dunkler stellen)</label><input id="exp" type="range"></div>
   <div class="hint" id="lStat" style="margin-top:8px">Linien zuerst einrichten, dann „Messen“ einschalten.</div>
@@ -134,7 +137,7 @@ details li{margin-bottom:6px}
 {
 const $=s=>document.querySelector(s);
 const K='tempomesser-live.v1';
-let S={lines:[[.15,.3,.15,.95],[.85,.3,.85,.95]],dist:50,fps:30,sens:24,limit:70,vib:false,mode:'auto',mask:false,log:[]};
+let S={cam:'',lines:[[.15,.3,.15,.95],[.85,.3,.85,.95]],dist:50,fps:30,sens:24,limit:70,vib:false,mode:'auto',mask:false,log:[]};
 try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -202,18 +205,35 @@ function onDone(r){add(r,srcName==='Live'?'live':'Datei');}
 async function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#lStat').textContent='Dieser Browser erlaubt keinen Kamerazugriff.';return}
   stopCam();
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:S.fps}}})}
-  catch(e){$('#lStat').textContent='Kein Kamerazugriff: '+e.name+'. Kamera-Berechtigung für die App erlauben.';return}
+  const base={width:{ideal:1280},height:{ideal:720},frameRate:{ideal:S.fps}};
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:S.cam?{...base,deviceId:{exact:S.cam}}:{...base,facingMode:{ideal:'environment'}}})}
+  catch(e){
+    if(S.cam){S.cam='';save();return startCam()}
+    $('#lStat').textContent='Kein Kamerazugriff: '+e.name+'. Kamera-Berechtigung für die App erlauben.';return}
   track=stream.getVideoTracks()[0];mode='live';srcName='Live';
   v.srcObject=stream;v.removeAttribute('src');await v.play().catch(()=>{});
   const s=track.getSettings?track.getSettings():{};
   setAspect(v.videoWidth||s.width||16,v.videoHeight||s.height||9);
   $('#empty').hidden=true;$('#badge').hidden=false;
   ['#bMeas','#bStopCam','#bReset'].forEach(x=>$(x).disabled=false);
-  setupCaps();Core.reset(st);lastT=null;fpsEst=0;
+  setupCaps();listCams();Core.reset(st);lastT=null;fpsEst=0;
   $('#lStat').textContent='Kamera läuft. Messzone einrichten, dann „Messen“ einschalten.';
   tick();
 }
+async function listCams(){
+  let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+  const curId=track&&track.getSettings?track.getSettings().deviceId:'';
+  let nb=0,nf=0,no=0;
+  const name=(d,i)=>{const l=(d.label||'').toLowerCase();
+    if(/back|rück|environment|rear/.test(l))return`Rückkamera ${++nb}`;
+    if(/front|user|selfie/.test(l))return`Frontkamera ${++nf}`;
+    return d.label||`Kamera ${++no}`};
+  const sel=$('#cam');
+  sel.innerHTML=ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(name(d,i))}${d.label?' · '+esc(d.label):''}</option>`).join('');
+  if(curId)sel.value=curId;
+  $('#camW').hidden=ds.length<2;
+}
+$('#cam').onchange=e=>{S.cam=e.target.value;save();startCam()};
 function setupCaps(){
   const caps=track&&track.getCapabilities?track.getCapabilities():{},set=track&&track.getSettings?track.getSettings():{};
   if(caps.zoom){const z=$('#zoom');z.min=caps.zoom.min;z.max=caps.zoom.max;z.step=caps.zoom.step||.1;z.value=set.zoom||caps.zoom.min;$('#zoomV').textContent=f1(z.value,1)+'×';$('#zoomW').hidden=false}else $('#zoomW').hidden=true;
