@@ -9,10 +9,10 @@
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d3d5d9,#2e3136);--acc:#ff4f00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 .wrap{max-width:1000px;margin:0 auto;padding:12px max(3vw,12px) 48px}
-.num{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-button,.btn{font:500 15px Geist,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.num{font-family:ui-monospace,"Roboto Mono",monospace;font-variant-numeric:tabular-nums}
+button,.btn{font:500 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 button:disabled{opacity:.45}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -34,12 +34,15 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:end;margin-top:12px;padding:12px 16px;background:#0f1012;color:#f3f4f5;border-radius:14px}
 .big{font-size:clamp(52px,15vw,96px);line-height:.9;font-weight:500;color:var(--acc);white-space:nowrap}
 .big small{font-size:.3em;color:#c9ccd1;margin-left:6px}
+.big.live{color:#3ccf8e}
 .rsub{color:#c9ccd1;font-size:15px;padding-bottom:6px}.rsub b{color:#fff;font-weight:500}
 @media(max-width:560px){.read{grid-template-columns:1fr}}
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 18px}
 .set label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
-.set input[type=number],.set select{width:100%;font:16px Geist,system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.set input[type=number],.set select{width:100%;font:16px system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.chk{display:flex!important;gap:8px;align-items:center;margin-top:8px;color:var(--ink)!important}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.chips button{min-height:36px;padding:0 10px;font-size:14px}
 .prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin-bottom:12px}
@@ -66,8 +69,8 @@ details li{margin-bottom:6px}
 
 <div class="stage" id="stage">
   <video id="v" playsinline muted></video>
-  <canvas id="ov" aria-label="Kamerabild mit Referenzlinien A und B"></canvas>
-  <div class="empty" id="empty"><div><b>Kamera starten</b><br>Handy fest auflegen, quer zur Straße. Danach Linie A und B auf zwei Punkte mit bekanntem Abstand ziehen.</div></div>
+  <canvas id="ov" aria-label="Kamerabild mit Messzone zwischen Linie A und B"></canvas>
+  <div class="empty" id="empty"><div><b>Kamera starten</b><br>Handy fest auflegen, quer zur Straße. Linie A und B auf zwei Punkte mit bekanntem Abstand ziehen. Die Fläche dazwischen ist die Messzone.</div></div>
   <span class="badge" id="badge" hidden></span>
   <div class="flash" id="flash"></div>
 </div>
@@ -77,13 +80,14 @@ details li{margin-bottom:6px}
   <div class="rsub" id="rsub">Noch keine Messung.</div>
 </div>
 
-<div class="card" id="liveCard">
+<div class="card">
   <div class="tr">
     <button id="bMeas" disabled>Messen: aus</button>
     <button id="bStopCam" disabled>Kamera stoppen</button>
     <button id="bReset" disabled>Hintergrund neu lernen</button>
   </div>
   <div id="zoomW" hidden style="margin-top:8px"><label class="hint" for="zoom">Zoom <span id="zoomV" class="num"></span></label><input id="zoom" type="range"></div>
+  <div id="expW" hidden><label class="hint" for="exp">Belichtung <span id="expV" class="num"></span> (nachts dunkler stellen)</label><input id="exp" type="range"></div>
   <div class="hint" id="lStat" style="margin-top:8px">Linien zuerst einrichten, dann „Messen“ einschalten.</div>
   <div class="prog" id="progW" hidden><i id="pbar"></i></div>
 </div>
@@ -91,14 +95,16 @@ details li{margin-bottom:6px}
 <div class="card">
   <h2>Einstellungen</h2>
   <div class="set">
-    <div><label for="dist">Abstand A–B (m)</label><input id="dist" type="number" min="1" max="500" step="0.1" inputmode="decimal">
+    <div><label for="dist">Abstand A–B entlang der Straße (m)</label><input id="dist" type="number" min="1" max="500" step="0.1" inputmode="decimal">
       <div class="chips"><button data-d="50">50 m Leitpfosten</button><button data-d="25">25 m</button><button data-d="100">100 m</button></div></div>
-    <div><label for="fps">Bildrate (Kamera-Wunsch / Datei)</label><select id="fps"><option>30</option><option>60</option><option>120</option><option>240</option><option>25</option><option>50</option></select>
-      <div class="hint" style="margin-top:6px">Live wird die echte Bildrate gemessen und angezeigt.</div></div>
+    <div><label for="mode">Tag / Nacht</label><select id="mode"><option value="auto">Automatisch</option><option value="day">Tag (Fahrzeugform)</option><option value="night">Nacht (Scheinwerfer)</option></select>
+      <div class="hint" style="margin-top:6px">Nachts werden Scheinwerfer und Rücklichter verfolgt.</div></div>
     <div><label for="sens">Empfindlichkeit <span id="sensV" class="num"></span></label><input id="sens" type="range" min="8" max="60" step="1">
-      <div class="hint">Links = empfindlicher</div></div>
+      <div class="hint">Links = empfindlicher, aber mehr Fehlalarme</div></div>
     <div><label for="lim">Tempolimit (km/h)</label><input id="lim" type="number" min="5" max="250" step="5" inputmode="numeric">
-      <label style="margin-top:8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="vib"> Vibrieren bei Überschreitung</label></div>
+      <label class="chk"><input type="checkbox" id="vib"> Vibrieren bei Überschreitung</label>
+      <label class="chk"><input type="checkbox" id="mask"> Erkennung anzeigen</label></div>
+    <div><label for="fps">Bildrate (Kamera-Wunsch / Datei)</label><select id="fps"><option>30</option><option>60</option><option>120</option><option>240</option><option>25</option><option>50</option></select></div>
   </div>
 </div>
 
@@ -111,45 +117,211 @@ details li{margin-bottom:6px}
 </div>
 
 <details class="card">
-  <summary>Tipps für genaue Messungen</summary>
+  <summary>So funktioniert die Messung</summary>
   <ol>
-    <li>Handy auf ein Stativ oder fest auflegen. Jede Bewegung des Handys stört die Erkennung.</li>
-    <li>Möglichst quer zur Straße und 20–40 m entfernt, sodass beide Punkte im Bild sind. Leitpfosten stehen meist 50 m auseinander.</li>
-    <li>Linien quer über die Fahrbahn legen, an den Endpunkten oder in der Mitte ziehen. Nach dem Verschieben lernt die App den Hintergrund neu.</li>
-    <li>Der Bildschirm bleibt beim Messen an. Akku und Wärme im Blick behalten.</li>
-    <li>Fahren sich zwei Autos genau an den Linien entgegen, kann eine Messung falsch zugeordnet werden. Ausreißer im Protokoll löschen.</li>
-    <li>Nur eine Schätzung, nicht gerichtsfest. Die App speichert keine Bilder, nur Zeiten und Geschwindigkeiten.</li>
+    <li>Die Fläche zwischen Linie A und B ist die Messzone. Aus den vier Endpunkten und dem Abstand rechnet die App die Perspektive heraus. Darum die Linien quer über die Fahrbahn legen, genau an zwei Punkten mit bekanntem Abstand (Leitpfosten: meist 50 m).</li>
+    <li>Jedes Fahrzeug wird als bewegter Bereich erkannt und Bild für Bild verfolgt. Die grüne Zahl am Fahrzeug ist die Live-Geschwindigkeit der letzten 0,8 s.</li>
+    <li>Wenn das Fahrzeug die Zone verlässt, wird die Geschwindigkeit über den ganzen Weg durch die Zone ausgeglichen und mit ± (95 %) ins Protokoll geschrieben. Eine längere Zone ergibt genauere Werte.</li>
+    <li>Nachts verfolgt die App die Lichter. Belichtung dunkler stellen hilft, damit Scheinwerfer nicht überstrahlen.</li>
+    <li>Handy fest auflegen oder aufs Stativ. Jede Bewegung des Handys stört die Erkennung.</li>
+    <li>Nur eine Schätzung, nicht gerichtsfest. Es werden keine Bilder gespeichert.</li>
   </ol>
 </details>
 </div>
 
 <script>
+/*CORE*/
+const Core=(()=>{
+/* Lineares Gleichungssystem (Gauß mit Pivotsuche) */
+function solve(A,b){
+  const n=b.length;
+  for(let i=0;i<n;i++){
+    let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;
+    if(Math.abs(A[p][i])<1e-12)return null;
+    [A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+    for(let r=0;r<n;r++){if(r===i)continue;const f=A[r][i]/A[i][i];if(!f)continue;for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}
+  }
+  return b.map((v,i)=>v/A[i][i]);
+}
+/* Homographie: Bildpunkt (x,y) -> Straßenkoordinate (u quer 0..1, s längs 0..D) */
+function homography(src,dst){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  const h=solve(A,b);return h?[...h,1]:null;
+}
+function apply(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]}
+function inQuad(q,x,y){let c=false;for(let i=0,j=3;i<4;j=i++){const [xi,yi]=q[i],[xj,yj]=q[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+
+/* Messzone aus Linie A und B; W,H = Arbeitsbildgröße in Pixeln, CS = Zellgröße */
+function geometry(lines,D,W,H,CS){
+  let a1=[lines[0][0],lines[0][1]],a2=[lines[0][2],lines[0][3]],b1=[lines[1][0],lines[1][1]],b2=[lines[1][2],lines[1][3]];
+  const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+  if(d(a1,b1)+d(a2,b2)>d(a1,b2)+d(a2,b1))[b1,b2]=[b2,b1];
+  const quad=[a1,a2,b2,b1];
+  const h=homography([a1,a2,b1,b2],[[0,0],[1,0],[0,D],[1,D]]);
+  if(!h)return null;
+  const GW=Math.floor(W/CS),GH=Math.floor(H/CS),N=GW*GH,inZ=new Uint8Array(N),sC=new Float32Array(N);let nz=0;
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
+    const x=(gx+.5)*CS/W,y=(gy+.5)*CS/H,k=gy*GW+gx;
+    if(inQuad(quad,x,y)){const s=apply(h,x,y)[1];if(isFinite(s)&&s>-.05*D&&s<1.05*D){inZ[k]=1;sC[k]=s;nz++}}
+  }
+  /* Länge einer Zelle in Fahrtrichtung (für den Randabstand) */
+  let ds=0,dn=0;
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const k=gy*GW+gx;if(!inZ[k])continue;
+    if(gx+1<GW&&inZ[k+1]){ds=Math.max(ds,Math.abs(sC[k+1]-sC[k]));dn++}
+    if(gy+1<GH&&inZ[k+GW]){ds=Math.max(ds,Math.abs(sC[k+GW]-sC[k]))}}
+  const pc=new Int32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const gx=(x/CS)|0,gy=(y/CS)|0;pc[y*W+x]=(gx<GW&&gy<GH)?gy*GW+gx:-1}
+  return{h,quad,GW,GH,N,inZ,sC,nz,D,W,H,CS,pc,edge:Math.max(.03*D,1.6*ds)};
+}
+
+/* Pooled Regression: gemeinsame Steigung (m/s) für Vorder- und Hinterkante */
+function fit(S,tmin){
+  let n=0,sxx=0,sxy=0,syy=0,groups=0,mn=1e9,mx=-1e9;
+  for(const g of ['lo','hi']){
+    const v='v'+g;let k=0,mt=0,ms=0;
+    for(const p of S)if(p[v]&&p.t>=tmin){k++;mt+=p.t;ms+=p[g]}
+    if(k<2)continue;mt/=k;ms/=k;groups++;
+    for(const p of S)if(p[v]&&p.t>=tmin){const a=p.t-mt,b=p[g]-ms;sxx+=a*a;sxy+=a*b;syy+=b*b;n++;if(p[g]<mn)mn=p[g];if(p[g]>mx)mx=p[g]}
+  }
+  if(n<4||sxx<=0)return null;
+  const v=sxy/sxx,ssr=Math.max(0,syy-v*sxy),dof=Math.max(1,n-1-groups),se=Math.sqrt(ssr/dof/sxx);
+  return{v,se,n,span:mx-mn};
+}
+
+function create(){return{bg:null,Y:null,fg:null,frames:0,tracks:[],nextId:1,geo:null,night:false,fgFrac:0,meanBg:128,blobs:[],cf:null}}
+function reset(st){st.bg=null;st.frames=0;st.tracks=[]}
+
+/* P: {sens, mode:'auto'|'day'|'night', nightLum} ; onDone(result) bei abgeschlossener Spur */
+function step(st,img,t,P,onDone){
+  const geo=st.geo;if(!geo||geo.W!==img.width||geo.H!==img.height)return;
+  const W=img.width,H=img.height,n=W*H,d=img.data;
+  if(!st.Y||st.Y.length!==n){st.Y=new Float32Array(n);st.fg=new Uint8Array(n);st.bg=null}
+  const Y=st.Y;for(let i=0,p=0;i<n;i++,p+=4)Y[i]=d[p]*.299+d[p+1]*.587+d[p+2]*.114;
+  if(!st.bg){st.bg=Float32Array.from(Y);st.frames=0;return}
+  st.frames++;
+  const bg=st.bg,fg=st.fg,thr=P.sens,warm=st.frames<15;
+  const night=P.mode==='night'||(P.mode==='auto'&&st.meanBg<55);st.night=night;
+  const N=geo.N,cnt=st.cnt&&st.cnt.length===N?st.cnt:(st.cnt=new Uint16Array(N));cnt.fill(0);
+  let zp=0,zf=0,sb=0;
+  for(let i=0;i<n;i++){
+    const c=geo.pc[i];let f=0;
+    if(c>=0&&geo.inZ[c]){zp++;const y=Y[i],b=bg[i];sb+=b;const df=y-b;
+      f=night?(y>P.nightLum&&df>thr):(df>thr||df<-thr);
+      if(f){zf++;cnt[c]++}}
+    fg[i]=f;
+  }
+  st.meanBg=zp?sb/zp:128;st.fgFrac=zp?zf/zp:0;
+  const glob=!warm&&st.fgFrac>.6;
+  for(let i=0;i<n;i++){const a=warm?.25:glob?.3:(fg[i]?.003:.03);bg[i]+=(Y[i]-bg[i])*a}
+  if(warm||glob){st.blobs=[];age(st,t,onDone);return}
+
+  /* Zellen, Dilatation, Zusammenhangskomponenten */
+  const GW=geo.GW,GH=geo.GH,CS=geo.CS;
+  if(!st.cf||st.cf.length!==N){st.cf=new Uint8Array(N);st.dl=new Uint8Array(N);st.lab=new Int32Array(N);st.q=new Int32Array(N)}
+  const cf=st.cf,dl=st.dl,lab=st.lab,q=st.q,need=night?2:Math.ceil(CS*CS*.3),r=night?2:1;
+  for(let k=0;k<N;k++)cf[k]=geo.inZ[k]&&cnt[k]>=need?1:0;
+  dl.fill(0);
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){if(!cf[gy*GW+gx])continue;
+    for(let yy=Math.max(0,gy-r);yy<=Math.min(GH-1,gy+r);yy++)for(let xx=Math.max(0,gx-r);xx<=Math.min(GW-1,gx+r);xx++){const k=yy*GW+xx;if(geo.inZ[k])dl[k]=1}}
+  lab.fill(-1);const raw=[];
+  for(let k0=0;k0<N;k0++){
+    if(!dl[k0]||lab[k0]>=0)continue;
+    const id=raw.length;let h=0,tl=0;q[tl++]=k0;lab[k0]=id;
+    const b={n:0,sx:0,sy:0,x0:1e9,y0:1e9,x1:-1,y1:-1,lo:1e9,hi:-1e9};
+    while(h<tl){
+      const c=q[h++],gx=c%GW,gy=(c/GW)|0;
+      if(cf[c]){b.n++;b.sx+=gx;b.sy+=gy;if(gx<b.x0)b.x0=gx;if(gx>b.x1)b.x1=gx;if(gy<b.y0)b.y0=gy;if(gy>b.y1)b.y1=gy;const s=geo.sC[c];if(s<b.lo)b.lo=s;if(s>b.hi)b.hi=s}
+      if(gx>0&&dl[c-1]&&lab[c-1]<0){lab[c-1]=id;q[tl++]=c-1}
+      if(gx<GW-1&&dl[c+1]&&lab[c+1]<0){lab[c+1]=id;q[tl++]=c+1}
+      if(gy>0&&dl[c-GW]&&lab[c-GW]<0){lab[c-GW]=id;q[tl++]=c-GW}
+      if(gy<GH-1&&dl[c+GW]&&lab[c+GW]<0){lab[c+GW]=id;q[tl++]=c+GW}
+    }
+    raw.push(b);
+  }
+  const minN=night?2:4,m=geo.edge,D=geo.D,bl=[];
+  for(const b of raw){if(b.n<minN)continue;
+    bl.push({cx:(b.sx/b.n+.5)*CS/W,cy:(b.sy/b.n+.5)*CS/H,x0:b.x0*CS/W,y0:b.y0*CS/H,x1:(b.x1+1)*CS/W,y1:(b.y1+1)*CS/H,lo:b.lo,hi:b.hi,vlo:b.lo>m,vhi:b.hi<D-m,n:b.n})}
+  st.blobs=bl;
+
+  /* Zuordnung Blob -> Spur (gierig nach Abstand zur Vorhersage) */
+  const tr=st.tracks,pairs=[];
+  for(let i=0;i<tr.length;i++){const T=tr[i],dt=t-T.t,px=T.cx+T.vx*dt,py=T.cy+T.vy*dt,g=.08+Math.hypot(T.vx,T.vy)*dt*.6+Math.max(T.x1-T.x0,T.y1-T.y0)*.3;
+    for(let j=0;j<bl.length;j++){const dd=Math.hypot(bl[j].cx-px,bl[j].cy-py);if(dd<g)pairs.push([dd,i,j])}}
+  pairs.sort((a,b)=>a[0]-b[0]);
+  const ut=new Set(),ub=new Set();
+  for(const [,i,j] of pairs){if(ut.has(i)||ub.has(j))continue;ut.add(i);ub.add(j);update(tr[i],bl[j],t,st)}
+  for(let j=0;j<bl.length;j++)if(!ub.has(j)&&tr.length<16){const b=bl[j];tr.push({id:st.nextId++,t,cx:b.cx,cy:b.cy,vx:0,vy:0,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,S:[{t,lo:b.lo,hi:b.hi,vlo:b.vlo,vhi:b.vhi}],trail:[[b.cx,b.cy]],live:null,night})}
+  age(st,t,onDone);
+}
+function update(T,b,t,st){
+  const dt=t-T.t;
+  if(dt>0){const vx=(b.cx-T.cx)/dt,vy=(b.cy-T.cy)/dt,k=T.S.length<2?1:.4;T.vx+=(vx-T.vx)*k;T.vy+=(vy-T.vy)*k}
+  Object.assign(T,{t,cx:b.cx,cy:b.cy,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1});
+  T.S.push({t,lo:b.lo,hi:b.hi,vlo:b.vlo,vhi:b.vhi});if(T.S.length>900)T.S.shift();
+  T.trail.push([b.cx,b.cy]);if(T.trail.length>40)T.trail.shift();
+  if(st.night)T.night=true;
+  const r=fit(T.S,t-.8);T.live=r&&r.n>=4?Math.abs(r.v)*3.6:T.live;
+}
+function age(st,t,onDone){
+  const tr=st.tracks;
+  for(let i=tr.length-1;i>=0;i--)if(t-tr[i].t>.5){finish(tr[i],st,onDone);tr.splice(i,1)}
+}
+function finish(T,st,onDone){
+  const S=T.S;if(S.length<6)return;
+  const r=fit(S,-Infinity);if(!r)return;
+  const dur=S[S.length-1].t-S[0].t,kmh=Math.abs(r.v)*3.6,D=st.geo.D;
+  if(r.n<6||dur<.25||r.span<.25*D||kmh<3||kmh>250||r.se/Math.abs(r.v)>.2)return;
+  onDone&&onDone({id:T.id,dir:r.v>0?'A → B':'B → A',kmh,ci:1.96*r.se*3.6,span:r.span,dur,n:r.n,night:!!T.night});
+}
+function flush(st,onDone){for(const T of st.tracks)finish(T,st,onDone);st.tracks=[]}
+return{geometry,create,reset,step,fit,flush,apply};
+})();
+/*ENDCORE*/
+
 {
 const $=s=>document.querySelector(s);
 const K='tempomesser-live.v1';
-let S={lines:[[.25,.3,.25,.9],[.75,.3,.75,.9]],dist:50,fps:60,sens:24,limit:70,vib:false,log:[]};
+let S={lines:[[.15,.3,.15,.95],[.85,.3,.85,.95]],dist:50,fps:30,sens:24,limit:70,vib:false,mode:'auto',mask:false,log:[]};
 try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=(n,d=1)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const cl=x=>Math.min(1,Math.max(0,x));
+const P=()=>({sens:S.sens,mode:S.mode,nightLum:170});
 
 const v=$('#v'),ov=$('#ov'),stage=$('#stage'),octx=ov.getContext('2d');
 const wc=document.createElement('canvas'),wctx=wc.getContext('2d',{willReadFrequently:true});
-let diagN=0,stream=null,track=null,measuring=false,mode='none',srcName='',act=[0,0],det=null,wake=null,frameDt=1/30,lastT=null,fpsEst=0,busy=false,cancel=false;
+const st=Core.create();
+let diagN=0,stream=null,track=null,measuring=false,mode='none',srcName='',wake=null,frameDt=1/30,lastT=null,fpsEst=0,busy=false,cancel=false,lastLive=0;
 
-function setAspect(w,h){stage.style.aspectRatio=w+'/'+h;wc.width=320;wc.height=Math.round(320*h/w);sizeOv()}
+function regeo(){st.geo=Core.geometry(S.lines,S.dist,wc.width,wc.height,3);st.tracks=[];
+  if(!st.geo||st.geo.nz<30)$('#lStat').textContent='Die Linien bilden keine gültige Messzone. Linien quer zur Straße legen, ohne dass sie sich kreuzen.'}
+function setAspect(w,h){stage.style.aspectRatio=w+'/'+h;wc.width=240;wc.height=Math.round(240*h/w);regeo();sizeOv()}
 function sizeOv(){const r=devicePixelRatio||1;ov.width=Math.round(ov.clientWidth*r);ov.height=Math.round(ov.clientHeight*r);drawOv()}
+
 function drawOv(){
-  const r=devicePixelRatio||1,W=ov.width,H=ov.height;octx.clearRect(0,0,W,H);
+  const r=devicePixelRatio||1,W=ov.width,H=ov.height,g=st.geo;octx.clearRect(0,0,W,H);
+  if(g){octx.beginPath();g.quad.forEach(([x,y],i)=>i?octx.lineTo(x*W,y*H):octx.moveTo(x*W,y*H));octx.closePath();octx.fillStyle='rgba(255,79,0,.10)';octx.fill()}
+  if(S.mask&&g&&st.cf&&measuring){octx.fillStyle='rgba(60,207,142,.45)';const cw=W/g.W*g.CS,ch=H/g.H*g.CS;
+    for(let k=0;k<g.N;k++)if(st.cf[k])octx.fillRect((k%g.GW)*cw,((k/g.GW)|0)*ch,cw,ch)}
   S.lines.forEach((L,i)=>{
     const x1=L[0]*W,y1=L[1]*H,x2=L[2]*W,y2=L[3]*H,col=i?'#ffffff':'#ff4f00';
-    octx.lineCap='round';octx.strokeStyle='rgba(0,0,0,.6)';octx.lineWidth=(act[i]?10:6)*r;
-    octx.beginPath();octx.moveTo(x1,y1);octx.lineTo(x2,y2);octx.stroke();
-    octx.strokeStyle=act[i]?'#3ccf8e':col;octx.lineWidth=(act[i]?6:3)*r;octx.stroke();
+    octx.lineCap='round';octx.strokeStyle='rgba(0,0,0,.6)';octx.lineWidth=6*r;
+    octx.beginPath();octx.moveTo(x1,y1);octx.lineTo(x2,y2);octx.stroke();octx.strokeStyle=col;octx.lineWidth=3*r;octx.stroke();
     for(const [x,y] of [[x1,y1],[x2,y2]]){octx.beginPath();octx.arc(x,y,11*r,0,7);octx.fillStyle='rgba(0,0,0,.55)';octx.fill();octx.lineWidth=3*r;octx.strokeStyle=col;octx.stroke()}
-    octx.font=`700 ${15*r}px Geist,system-ui,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';octx.fillStyle=col;octx.fillText(i?'B':'A',x1,y1);
+    octx.font=`700 ${15*r}px system-ui,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';octx.fillStyle=col;octx.fillText(i?'B':'A',x1,y1);
   });
+  if(!measuring)return;
+  for(const T of st.tracks){
+    if(T.S.length<3)continue;
+    octx.strokeStyle='rgba(60,207,142,.7)';octx.lineWidth=2*r;octx.beginPath();T.trail.forEach(([x,y],i)=>i?octx.lineTo(x*W,y*H):octx.moveTo(x*W,y*H));octx.stroke();
+    octx.strokeStyle='#3ccf8e';octx.lineWidth=2.5*r;octx.strokeRect(T.x0*W,T.y0*H,(T.x1-T.x0)*W,(T.y1-T.y0)*H);
+    if(T.live!=null){const txt=f1(T.live,0)+' km/h';octx.font=`700 ${14*r}px system-ui,sans-serif`;octx.textAlign='left';octx.textBaseline='bottom';
+      const tw=octx.measureText(txt).width+10*r,tx=Math.min(W-tw,T.x0*W),ty=Math.max(20*r,T.y0*H-3*r);
+      octx.fillStyle='rgba(0,0,0,.7)';octx.fillRect(tx,ty-18*r,tw,18*r);octx.fillStyle=T.live>S.limit?'#ff4f00':'#3ccf8e';octx.fillText(txt,tx+5*r,ty-2*r)}
+  }
 }
 
 /* Linien ziehen */
@@ -168,62 +340,41 @@ ov.addEventListener('pointermove',e=>{
   else{const o=drag.L;let dx=(p.x-drag.px)/cw,dy=(p.y-drag.py)/ch;
     dx=Math.min(1-Math.max(o[0],o[2]),Math.max(-Math.min(o[0],o[2]),dx));dy=Math.min(1-Math.max(o[1],o[3]),Math.max(-Math.min(o[1],o[3]),dy));
     S.lines[drag.i]=[o[0]+dx,o[1]+dy,o[2]+dx,o[3]+dy]}
-  drawOv();
+  regeo();drawOv();
 });
-const endDrag=()=>{if(drag){drag=null;save();det=newDet()}};
+const endDrag=()=>{if(drag){drag=null;save();regeo();drawOv()}};
 ov.addEventListener('pointerup',endDrag);ov.addEventListener('pointercancel',endDrag);
 
-/* Erkennung */
-const N=48;
-function sample(img,L){const W=img.width,H=img.height,d=img.data,o=new Float32Array(N*3);
-  for(let j=0;j<N;j++){const f=(j+.5)/N,x=Math.round(cl(L[0]+(L[2]-L[0])*f)*(W-1)),y=Math.round(cl(L[1]+(L[3]-L[1])*f)*(H-1)),p=(y*W+x)*4;o[j*3]=d[p];o[j*3+1]=d[p+1];o[j*3+2]=d[p+2]}
-  return o}
-function newDet(){return{bg:[null,null],on:[false,false],pend:null,warm:0,fr:[0,0]}}
-function process(img,t,onHit){
-  const thr=S.sens,maxDt=S.dist/1.4;det.warm++;
-  for(let i=0;i<2;i++){
-    const s=sample(img,S.lines[i]);if(!det.bg[i]){det.bg[i]=s;continue}
-    let n=0;for(let j=0;j<N;j++){const q=j*3;if((Math.abs(s[q]-det.bg[i][q])+Math.abs(s[q+1]-det.bg[i][q+1])+Math.abs(s[q+2]-det.bg[i][q+2]))/3>thr)n++}
-    const fr=n/N;det.fr[i]=fr;const now=det.warm>8&&(det.on[i]?fr>.1:fr>.18),a=det.warm<=8?.5:now?.005:.08;
-    for(let j=0;j<N*3;j++)det.bg[i][j]+=(s[j]-det.bg[i][j])*a;
-    if(now&&!det.on[i]){
-      const p=det.pend;
-      if(p&&p.i!==i&&t>p.t&&t-p.t<=maxDt){onHit(p.t,t-p.t,p.i===0?'A → B':'B → A');det.pend=null}
-      else det.pend={i,t};
-    }
-    det.on[i]=now;act[i]=now?1:0;
-  }
-  if(det.pend&&t-det.pend.t>maxDt)det.pend=null;
-}
+function onDone(r){add(r,srcName==='Live'?'live':'Datei');}
 
 /* Live-Kamera */
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#lStat').textContent='Dieser Browser erlaubt keinen Kamerazugriff. Seite über https in Chrome öffnen.';return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#lStat').textContent='Dieser Browser erlaubt keinen Kamerazugriff.';return}
   stopCam();
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:S.fps}}});
-  }catch(e){$('#lStat').textContent='Kein Kamerazugriff: '+e.name+'. In den Website-Einstellungen von Chrome die Kamera erlauben.';return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:S.fps}}})}
+  catch(e){$('#lStat').textContent='Kein Kamerazugriff: '+e.name+'. Kamera-Berechtigung für die App erlauben.';return}
   track=stream.getVideoTracks()[0];mode='live';srcName='Live';
   v.srcObject=stream;v.removeAttribute('src');await v.play().catch(()=>{});
-  const st=track.getSettings?track.getSettings():{};
-  setAspect(v.videoWidth||st.width||16,v.videoHeight||st.height||9);
+  const s=track.getSettings?track.getSettings():{};
+  setAspect(v.videoWidth||s.width||16,v.videoHeight||s.height||9);
   $('#empty').hidden=true;$('#badge').hidden=false;
-  ['#bMeas','#bStopCam','#bReset'].forEach(s=>$(s).disabled=false);
-  setupZoom();det=newDet();lastT=null;fpsEst=0;
-  $('#lStat').textContent='Kamera läuft. Linien einrichten, dann „Messen“ einschalten.';
+  ['#bMeas','#bStopCam','#bReset'].forEach(x=>$(x).disabled=false);
+  setupCaps();Core.reset(st);lastT=null;fpsEst=0;
+  $('#lStat').textContent='Kamera läuft. Messzone einrichten, dann „Messen“ einschalten.';
   tick();
 }
-function setupZoom(){
-  const caps=track&&track.getCapabilities?track.getCapabilities():{};
-  if(caps.zoom){const z=$('#zoom');z.min=caps.zoom.min;z.max=caps.zoom.max;z.step=caps.zoom.step||.1;z.value=(track.getSettings().zoom)||caps.zoom.min;$('#zoomV').textContent=f1(z.value,1)+'×';$('#zoomW').hidden=false}
-  else $('#zoomW').hidden=true;
+function setupCaps(){
+  const caps=track&&track.getCapabilities?track.getCapabilities():{},set=track&&track.getSettings?track.getSettings():{};
+  if(caps.zoom){const z=$('#zoom');z.min=caps.zoom.min;z.max=caps.zoom.max;z.step=caps.zoom.step||.1;z.value=set.zoom||caps.zoom.min;$('#zoomV').textContent=f1(z.value,1)+'×';$('#zoomW').hidden=false}else $('#zoomW').hidden=true;
+  if(caps.exposureCompensation){const x=$('#exp'),c=caps.exposureCompensation;x.min=c.min;x.max=c.max;x.step=c.step||.1;x.value=set.exposureCompensation||0;$('#expV').textContent=f1(x.value,1);$('#expW').hidden=false}else $('#expW').hidden=true;
 }
-$('#zoom').oninput=e=>{const z=+e.target.value;$('#zoomV').textContent=f1(z,1)+'×';track&&track.applyConstraints({advanced:[{zoom:z}]}).catch(()=>{});det=newDet()};
+$('#zoom').oninput=e=>{const z=+e.target.value;$('#zoomV').textContent=f1(z,1)+'×';track&&track.applyConstraints({advanced:[{zoom:z}]}).catch(()=>{});Core.reset(st)};
+$('#exp').oninput=e=>{const z=+e.target.value;$('#expV').textContent=f1(z,1);track&&track.applyConstraints({advanced:[{exposureMode:'continuous',exposureCompensation:z}]}).catch(()=>{});Core.reset(st)};
 function stopCam(){
-  measuring=false;$('#bMeas').textContent='Messen: aus';
+  setMeasuring(false);
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;track=null}
-  v.srcObject=null;relWake();
-  if(mode==='live'){mode='none';$('#empty').hidden=false;$('#badge').hidden=true;['#bMeas','#bStopCam','#bReset'].forEach(s=>$(s).disabled=true);$('#zoomW').hidden=true}
+  v.srcObject=null;
+  if(mode==='live'){mode='none';$('#empty').hidden=false;$('#badge').hidden=true;['#bMeas','#bStopCam','#bReset'].forEach(x=>$(x).disabled=true);$('#zoomW').hidden=true;$('#expW').hidden=true}
 }
 function tick(){
   if(mode!=='live'||!stream)return;
@@ -233,26 +384,33 @@ function tick(){
     if(lastT!=null){const d=t-lastT;if(d>0&&d<.5){frameDt=frameDt*.95+d*.05;fpsEst=1/frameDt}}
     lastT=t;
     if(v.videoWidth){
-      wctx.drawImage(v,0,0,wc.width,wc.height);
-      if(measuring)process(wctx.getImageData(0,0,wc.width,wc.height),t,(t0,dtv,dir)=>add(dtv,dir,'live',frameDt));
-      else act=[0,0];
+      if(measuring){wctx.drawImage(v,0,0,wc.width,wc.height);Core.step(st,wctx.getImageData(0,0,wc.width,wc.height),t,P(),onDone);showLive()}
       drawOv();
     }
-    $('#badge').textContent=`${measuring?'● Misst':'Bereit'} · ${fpsEst?f1(fpsEst,0):'–'} fps · ${S.log.length} gemessen`;
-    if(measuring&&det&&(++diagN%6===0)){const a=Math.round(det.fr[0]*100),b=Math.round(det.fr[1]*100);
-      $('#lStat').textContent=det.warm<=8?'Lerne Hintergrund …':`Erkennung A ${a} % · B ${b} % (löst ab 18 % aus)${det.pend?' · warte auf '+(det.pend.i?'A':'B'):''}`}
+    $('#badge').textContent=`${measuring?'● Misst':'Bereit'}${measuring&&st.night?' · Nacht':''} · ${fpsEst?f1(fpsEst,0):'–'} fps · ${S.log.length} gemessen`;
+    if(measuring&&(++diagN%8===0))$('#lStat').textContent=st.frames<15?'Lerne Hintergrund …':`${st.tracks.filter(T=>T.S.length>=3).length} Objekt(e) in der Zone · Bewegung ${f1(st.fgFrac*100,0)} %${st.night?' · Nachtmodus':''}`;
     tick();
   };
-  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(handle);
-  else requestAnimationFrame(n=>handle(n,null));
+  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(handle);else requestAnimationFrame(n=>handle(n,null));
+}
+function showLive(){
+  let best=null;for(const T of st.tracks)if(T.live!=null&&T.S.length>=6&&(!best||T.S.length>best.S.length))best=T;
+  if(!best)return;lastLive=performance.now();
+  const b=$('#big');b.classList.add('live');b.innerHTML=esc(f1(best.live,0))+'<small>km/h live</small>';
+  $('#rsub').innerHTML=`<b>Fahrzeug #${best.id}</b> wird verfolgt …`;
 }
 async function getWake(){if(window.TempoApp){TempoApp.keepScreenOn(true);return}try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function relWake(){if(window.TempoApp){TempoApp.keepScreenOn(false);return}try{wake&&wake.release()}catch(e){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&measuring)getWake()});
+function setMeasuring(on){
+  if(!on&&measuring)Core.flush(st,onDone);
+  measuring=on;Core.reset(st);$('#bMeas').textContent=on?'Messen: an':'Messen: aus';$('#bMeas').classList.toggle('pri',on);
+  if(on){getWake();$('#lStat').textContent='Lerne Hintergrund …'}else{relWake();if(mode==='live')$('#lStat').textContent='Pausiert.'}
+  drawOv();
+}
 $('#bCam').onclick=startCam;$('#bStopCam').onclick=stopCam;
-$('#bMeas').onclick=()=>{measuring=!measuring;det=newDet();$('#bMeas').textContent=measuring?'Messen: an':'Messen: aus';$('#bMeas').classList.toggle('pri',measuring);
-  if(measuring){getWake();$('#lStat').textContent='Misst. Grüne Linie = Fahrzeug erkannt.'}else{relWake();$('#lStat').textContent='Pausiert.'}};
-$('#bReset').onclick=()=>{det=newDet();$('#lStat').textContent='Hintergrund wird neu gelernt …'};
+$('#bMeas').onclick=()=>setMeasuring(!measuring);
+$('#bReset').onclick=()=>{Core.reset(st);$('#lStat').textContent='Lerne Hintergrund …'};
 
 /* Video-Datei auswerten */
 function seekVideo(t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',on);res()};
@@ -260,65 +418,69 @@ function seekVideo(t){return new Promise(res=>{let done=false;const fin=()=>{if(
   v.addEventListener('seeked',on);setTimeout(fin,2500);v.currentTime=t})}
 $('#fVid').onchange=e=>{const f=e.target.files[0];if(!f)return;stopCam();mode='file';srcName=f.name||'Video';
   v.srcObject=null;v.src=URL.createObjectURL(f);$('#empty').hidden=true;$('#badge').hidden=false;$('#badge').textContent=srcName;
-  v.onloadedmetadata=()=>{setAspect(v.videoWidth||16,v.videoHeight||9);analyseFile()};};
+  v.onloadedmetadata=()=>{setAspect(v.videoWidth||16,v.videoHeight||9);seekVideo(0).then(()=>{$('#lStat').innerHTML='Messzone einrichten, dann <button id="bGo" class="pri" style="min-height:36px">Datei auswerten</button>';$('#bGo').onclick=analyseFile})}};
 async function analyseFile(){
-  if(busy)return;busy=true;cancel=false;det=newDet();$('#progW').hidden=false;
-  const dt=1/S.fps,D=isFinite(v.duration)?v.duration:0;let found=0;
+  if(busy)return;busy=true;cancel=false;measuring=true;Core.reset(st);regeo();$('#progW').hidden=false;
+  const dt=1/S.fps,D=isFinite(v.duration)?v.duration:0;let found=0;const n0=S.log.length;
   $('#lStat').innerHTML='Analysiere Datei … <button id="bCancel" style="min-height:36px">Abbrechen</button>';$('#bCancel').onclick=()=>{cancel=true};
   for(let f=0;f*dt<=D-dt*.5;f++){
     if(cancel)break;const t=f*dt;await seekVideo(t);wctx.drawImage(v,0,0,wc.width,wc.height);
-    process(wctx.getImageData(0,0,wc.width,wc.height),t,(t0,dtv,dir)=>{add(dtv,dir,'Datei '+f1(t0,1)+' s',dt);found++});
-    if(f%3===0){$('#pbar').style.width=(t/D*100)+'%';drawOv()}
+    Core.step(st,wctx.getImageData(0,0,wc.width,wc.height),t,P(),onDone);
+    if(f%3===0){$('#pbar').style.width=(t/D*100)+'%';drawOv();showLive()}
   }
-  busy=false;act=[0,0];drawOv();$('#pbar').style.width='100%';
-  $('#lStat').textContent=(cancel?'Abgebrochen. ':'Fertig. ')+found+' Fahrzeug(e) gemessen.'+(!found&&!cancel?' Linien prüfen und Datei erneut wählen.':'');
+  Core.flush(st,onDone);found=S.log.length-n0;
+  busy=false;measuring=false;drawOv();$('#pbar').style.width='100%';
+  $('#lStat').textContent=(cancel?'Abgebrochen. ':'Fertig. ')+found+' Fahrzeug(e) gemessen.'+(!found&&!cancel?' Messzone prüfen und Datei erneut wählen.':'');
   $('#fVid').value='';
 }
 
 /* Protokoll */
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
-function add(dtv,dir,how,e){
-  const k=S.dist/dtv*3.6,lo=S.dist/(dtv+e)*3.6,hi=dtv>e?S.dist/(dtv-e)*3.6:null;
-  const r={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:stamp(),src:srcName,dir,dt:+dtv.toFixed(3),kmh:+k.toFixed(1),lo:+lo.toFixed(1),hi:hi==null?null:+hi.toFixed(1),how,dist:S.dist};
+function add(m,how){
+  const r={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:stamp(),src:srcName,how,dir:m.dir,kmh:+m.kmh.toFixed(1),ci:+m.ci.toFixed(1),span:+m.span.toFixed(1),dur:+m.dur.toFixed(2),night:m.night,dist:S.dist};
   S.log.unshift(r);save();render();showLast(r);
   const fl=$('#flash');fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),80);
-  if(S.vib&&k>S.limit&&navigator.vibrate)navigator.vibrate([80,60,80]);
+  if(S.vib&&r.kmh>S.limit&&navigator.vibrate)navigator.vibrate([80,60,80]);
 }
+const pm=r=>r.ci!=null?r.ci:(r.hi!=null&&r.lo!=null?(r.hi-r.lo)/2:null);
 function showLast(r){
-  $('#big').innerHTML=esc(f1(r.kmh,0))+'<small>km/h</small>';
-  $('#rsub').innerHTML=`<b>${esc(r.dir)}</b> · Δt ${esc(f1(r.dt,2))} s · Bereich ${esc(f1(r.lo,0))}–${r.hi==null?'?':esc(f1(r.hi,0))} km/h · ${esc(r.at.slice(-8))}`;
+  const b=$('#big');b.classList.remove('live');b.innerHTML=esc(f1(r.kmh,0))+'<small>km/h</small>';
+  const e=pm(r);
+  $('#rsub').innerHTML=`<b>${esc(r.dir)}</b>${e!=null?' · ± '+esc(f1(e,1))+' km/h':''}${r.span!=null?' · über '+esc(f1(r.span,0))+' m':''}${r.night?' · Nacht':''} · ${esc(String(r.at).slice(-8))}`;
 }
 function render(){
   const L=S.log,n=L.length,ks=L.map(r=>r.kmh).sort((a,b)=>a-b);
   const avg=n?ks.reduce((a,b)=>a+b,0)/n:0,v85=n?ks[Math.max(0,Math.ceil(.85*n)-1)]:0,over=ks.filter(k=>k>S.limit).length;
-  const st=[[n,'Messungen'],[n?f1(avg,0):'–','Ø km/h'],[n?f1(v85,0):'–','V85 km/h'],[n?f1(ks[n-1],0):'–','Max km/h'],[n?`${over} (${f1(over/n*100,0)} %)`:'–',`über ${S.limit} km/h`]];
-  $('#stats').innerHTML=st.map(([a,b])=>`<div><b class="num">${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+  const sv=[[n,'Messungen'],[n?f1(avg,0):'–','Ø km/h'],[n?f1(v85,0):'–','V85 km/h'],[n?f1(ks[n-1],0):'–','Max km/h'],[n?`${over} (${f1(over/n*100,0)} %)`:'–',`über ${S.limit} km/h`]];
+  $('#stats').innerHTML=sv.map(([a,b])=>`<div><b class="num">${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
   if(!n){$('#tblW').innerHTML='<p class="hint">Noch keine Messungen.</p>';return}
   const rows=L.slice(0,300);
-  $('#tblW').innerHTML=`<table class="stack"><thead><tr><th>Zeitpunkt</th><th>Quelle</th><th>Richtung</th><th class="r">Δt</th><th class="r">km/h</th><th class="r">Bereich</th><th></th></tr></thead><tbody>${
-    rows.map(r=>`<tr><td class="num" data-l="Zeitpunkt">${esc(r.at)}</td><td data-l="Quelle">${esc(r.how)}</td><td data-l="Richtung">${esc(r.dir)}</td><td class="r num" data-l="Δt">${esc(f1(r.dt,2))} s</td><td class="r num ${r.kmh>S.limit?'over':''}" data-l="km/h">${esc(f1(r.kmh,1))}</td><td class="r num" data-l="Bereich">${esc(f1(r.lo,0))}–${r.hi==null?'?':esc(f1(r.hi,0))}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="Messung löschen">✕</button></td></tr>`).join('')}</tbody></table>${n>300?`<p class="hint">Zeigt die letzten 300 von ${n}. Alle stehen in der CSV.</p>`:''}`;
+  $('#tblW').innerHTML=`<table class="stack"><thead><tr><th>Zeitpunkt</th><th>Quelle</th><th>Richtung</th><th class="r">Strecke</th><th class="r">km/h</th><th class="r">±</th><th></th></tr></thead><tbody>${
+    rows.map(r=>{const e=pm(r);return`<tr><td class="num" data-l="Zeitpunkt">${esc(r.at)}</td><td data-l="Quelle">${esc(r.how)}${r.night?' · Nacht':''}</td><td data-l="Richtung">${esc(r.dir)}</td><td class="r num" data-l="Strecke">${r.span!=null?esc(f1(r.span,0))+' m':''}</td><td class="r num ${r.kmh>S.limit?'over':''}" data-l="km/h">${esc(f1(r.kmh,1))}</td><td class="r num" data-l="±">${e!=null?esc(f1(e,1)):''}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="Messung löschen">✕</button></td></tr>`}).join('')}</tbody></table>${n>300?`<p class="hint">Zeigt die letzten 300 von ${n}. Alle stehen in der CSV.</p>`:''}`;
 }
 $('#tblW').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;S.log=S.log.filter(r=>String(r.id)!==b.dataset.id);save();render()});
 function csv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  return ['Zeitpunkt;Quelle;Richtung;Abstand_m;Delta_t_s;kmh;kmh_min;kmh_max'].concat(S.log.map(r=>[q(r.at),q(r.how),q(r.dir),f1(r.dist||S.dist,1),f1(r.dt,3),f1(r.kmh,1),f1(r.lo,1),r.hi==null?'':f1(r.hi,1)].join(';'))).join('\n')}
+  return ['Zeitpunkt;Quelle;Richtung;Messstrecke_m;Dauer_s;kmh;plusminus_kmh;Nacht'].concat(S.log.map(r=>{const e=pm(r);return[q(r.at),q(r.how),q(r.dir),r.span!=null?f1(r.span,1):'',r.dur!=null?f1(r.dur,2):'',f1(r.kmh,1),e!=null?f1(e,1):'',r.night?'ja':'nein'].join(';')})).join('\n')}
 $('#bCsv').onclick=()=>{if(window.TempoApp){TempoApp.shareCsv(csv());return}const b=new Blob(['﻿'+csv()],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
   const d=new Date();a.download=`tempomessung-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;document.body.appendChild(a);a.click();a.remove()};
-$('#bCopy').onclick=()=>{try{navigator.clipboard.writeText(csv()).then(()=>{$('#cStat').textContent='In die Zwischenablage kopiert.'},()=>{$('#cStat').textContent='Kopieren nicht erlaubt, bitte „CSV laden“ nutzen.'})}catch(e){$('#cStat').textContent='Kopieren nicht erlaubt.'}};
+$('#bCopy').onclick=()=>{try{navigator.clipboard.writeText(csv()).then(()=>{$('#cStat').textContent='In die Zwischenablage kopiert.'},()=>{$('#cStat').textContent='Kopieren nicht erlaubt, bitte „CSV“ nutzen.'})}catch(e){$('#cStat').textContent='Kopieren nicht erlaubt.'}};
 let clrT=0;$('#bClr').onclick=e=>{const b=e.currentTarget;
   if(b.dataset.c){S.log=[];save();render();b.textContent='Leeren';delete b.dataset.c;clearTimeout(clrT);return}
   b.dataset.c=1;b.textContent='Wirklich leeren?';clrT=setTimeout(()=>{b.textContent='Leeren';delete b.dataset.c},3000)};
 
 /* Einstellungen */
-function syncSet(){$('#dist').value=S.dist;$('#fps').value=String(S.fps);$('#sens').value=S.sens;$('#sensV').textContent=S.sens;$('#lim').value=S.limit;$('#vib').checked=!!S.vib}
-$('#dist').onchange=e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(x>0){S.dist=x;save()}syncSet()};
-document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dist=+b.dataset.d;save();syncSet()});
+function syncSet(){$('#dist').value=S.dist;$('#fps').value=String(S.fps);$('#sens').value=S.sens;$('#sensV').textContent=S.sens;$('#lim').value=S.limit;$('#vib').checked=!!S.vib;$('#mode').value=S.mode;$('#mask').checked=!!S.mask}
+$('#dist').onchange=e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(x>0){S.dist=x;save();regeo()}syncSet()};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dist=+b.dataset.d;save();syncSet();regeo()});
 $('#fps').onchange=e=>{S.fps=+e.target.value;save();if(mode==='live')startCam()};
 $('#sens').oninput=e=>{S.sens=+e.target.value;$('#sensV').textContent=S.sens;save()};
 $('#lim').onchange=e=>{const x=+e.target.value;if(x>0){S.limit=x;save();render()}syncSet()};
 $('#vib').onchange=e=>{S.vib=e.target.checked;save()};
+$('#mask').onchange=e=>{S.mask=e.target.checked;save();drawOv()};
+$('#mode').onchange=e=>{S.mode=e.target.value;save();Core.reset(st)};
 
-const ro=new ResizeObserver(sizeOv);ro.observe(stage);
 if(window.TempoApp)$('#bCsv').textContent='CSV teilen';
+const ro=new ResizeObserver(sizeOv);ro.observe(stage);
 syncSet();setAspect(16,9);render();if(S.log[0])showLast(S.log[0]);
 if(!window.isSecureContext)$('#lStat').textContent='Achtung: Die Seite läuft nicht über https, die Kamera wird blockiert.';
 }
