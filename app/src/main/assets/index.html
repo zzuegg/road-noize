@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1012">
+<title>Tempomesser</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d3d5d9,#2e3136);--acc:#ff4f00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:12px max(3vw,12px) 48px}
+.num{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button,.btn{font:500 15px Geist,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:0}
+h2{font-size:18px;margin:0 0 10px}
+.hint{color:var(--mute);font-size:14px}
+.tr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.src input{position:absolute;opacity:0;width:1px;height:1px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage video{object-fit:fill}
+#ov{touch-action:none}
+.badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:3px 9px;border-radius:99px;pointer-events:none}
+.flash{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 6px var(--acc);opacity:0;transition:opacity .6s}
+.flash.on{opacity:1;transition:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#c9ccd1;text-align:center;padding:20px}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:end;margin-top:12px;padding:12px 16px;background:#0f1012;color:#f3f4f5;border-radius:14px}
+.big{font-size:clamp(52px,15vw,96px);line-height:.9;font-weight:500;color:var(--acc);white-space:nowrap}
+.big small{font-size:.3em;color:#c9ccd1;margin-left:6px}
+.rsub{color:#c9ccd1;font-size:15px;padding-bottom:6px}.rsub b{color:#fff;font-weight:500}
+@media(max-width:560px){.read{grid-template-columns:1fr}}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 18px}
+.set label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.set input[type=number],.set select{width:100%;font:16px Geist,system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.chips button{min-height:36px;padding:0 10px;font-size:14px}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin-bottom:12px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 12px}.stats b{display:block;font-size:22px;font-weight:500}.stats span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:8px;border-bottom:1px solid var(--line)}
+.r{text-align:right;white-space:nowrap}td.over{color:var(--acc);font-weight:700}
+td .x{min-height:36px;padding:0 10px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+details summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Tempomesser</h1>
+  <div class="tr src">
+    <button class="pri" id="bCam">● Kamera starten</button>
+    <label class="btn">Video-Datei<input id="fVid" type="file" accept="video/*"></label>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <video id="v" playsinline muted></video>
+  <canvas id="ov" aria-label="Kamerabild mit Referenzlinien A und B"></canvas>
+  <div class="empty" id="empty"><div><b>Kamera starten</b><br>Handy fest auflegen, quer zur Straße. Danach Linie A und B auf zwei Punkte mit bekanntem Abstand ziehen.</div></div>
+  <span class="badge" id="badge" hidden></span>
+  <div class="flash" id="flash"></div>
+</div>
+
+<div class="read" aria-live="polite">
+  <div class="big num" id="big">––<small>km/h</small></div>
+  <div class="rsub" id="rsub">Noch keine Messung.</div>
+</div>
+
+<div class="card" id="liveCard">
+  <div class="tr">
+    <button id="bMeas" disabled>Messen: aus</button>
+    <button id="bStopCam" disabled>Kamera stoppen</button>
+    <button id="bReset" disabled>Hintergrund neu lernen</button>
+  </div>
+  <div id="zoomW" hidden style="margin-top:8px"><label class="hint" for="zoom">Zoom <span id="zoomV" class="num"></span></label><input id="zoom" type="range"></div>
+  <div class="hint" id="lStat" style="margin-top:8px">Linien zuerst einrichten, dann „Messen“ einschalten.</div>
+  <div class="prog" id="progW" hidden><i id="pbar"></i></div>
+</div>
+
+<div class="card">
+  <h2>Einstellungen</h2>
+  <div class="set">
+    <div><label for="dist">Abstand A–B (m)</label><input id="dist" type="number" min="1" max="500" step="0.1" inputmode="decimal">
+      <div class="chips"><button data-d="50">50 m Leitpfosten</button><button data-d="25">25 m</button><button data-d="100">100 m</button></div></div>
+    <div><label for="fps">Bildrate (Kamera-Wunsch / Datei)</label><select id="fps"><option>30</option><option>60</option><option>120</option><option>240</option><option>25</option><option>50</option></select>
+      <div class="hint" style="margin-top:6px">Live wird die echte Bildrate gemessen und angezeigt.</div></div>
+    <div><label for="sens">Empfindlichkeit <span id="sensV" class="num"></span></label><input id="sens" type="range" min="8" max="60" step="1">
+      <div class="hint">Links = empfindlicher</div></div>
+    <div><label for="lim">Tempolimit (km/h)</label><input id="lim" type="number" min="5" max="250" step="5" inputmode="numeric">
+      <label style="margin-top:8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="vib"> Vibrieren bei Überschreitung</label></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="tr" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Messprotokoll</h2>
+    <div class="tr"><button id="bCsv">CSV laden</button><button id="bCopy">Kopieren</button><button id="bClr">Leeren</button></div></div>
+  <div class="stats" id="stats"></div>
+  <div id="tblW"></div>
+  <div class="hint" id="cStat"></div>
+</div>
+
+<details class="card">
+  <summary>Tipps für genaue Messungen</summary>
+  <ol>
+    <li>Handy auf ein Stativ oder fest auflegen. Jede Bewegung des Handys stört die Erkennung.</li>
+    <li>Möglichst quer zur Straße und 20–40 m entfernt, sodass beide Punkte im Bild sind. Leitpfosten stehen meist 50 m auseinander.</li>
+    <li>Linien quer über die Fahrbahn legen, an den Endpunkten oder in der Mitte ziehen. Nach dem Verschieben lernt die App den Hintergrund neu.</li>
+    <li>Der Bildschirm bleibt beim Messen an. Akku und Wärme im Blick behalten.</li>
+    <li>Fahren sich zwei Autos genau an den Linien entgegen, kann eine Messung falsch zugeordnet werden. Ausreißer im Protokoll löschen.</li>
+    <li>Nur eine Schätzung, nicht gerichtsfest. Die App speichert keine Bilder, nur Zeiten und Geschwindigkeiten.</li>
+  </ol>
+</details>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const K='tempomesser-live.v1';
+let S={lines:[[.25,.3,.25,.9],[.75,.3,.75,.9]],dist:50,fps:60,sens:24,limit:70,vib:false,log:[]};
+try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=(n,d=1)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cl=x=>Math.min(1,Math.max(0,x));
+
+const v=$('#v'),ov=$('#ov'),stage=$('#stage'),octx=ov.getContext('2d');
+const wc=document.createElement('canvas'),wctx=wc.getContext('2d',{willReadFrequently:true});
+let stream=null,track=null,measuring=false,mode='none',srcName='',act=[0,0],det=null,wake=null,frameDt=1/30,lastT=null,fpsEst=0,busy=false,cancel=false;
+
+function setAspect(w,h){stage.style.aspectRatio=w+'/'+h;wc.width=320;wc.height=Math.round(320*h/w);sizeOv()}
+function sizeOv(){const r=devicePixelRatio||1;ov.width=Math.round(ov.clientWidth*r);ov.height=Math.round(ov.clientHeight*r);drawOv()}
+function drawOv(){
+  const r=devicePixelRatio||1,W=ov.width,H=ov.height;octx.clearRect(0,0,W,H);
+  S.lines.forEach((L,i)=>{
+    const x1=L[0]*W,y1=L[1]*H,x2=L[2]*W,y2=L[3]*H,col=i?'#ffffff':'#ff4f00';
+    octx.lineCap='round';octx.strokeStyle='rgba(0,0,0,.6)';octx.lineWidth=(act[i]?10:6)*r;
+    octx.beginPath();octx.moveTo(x1,y1);octx.lineTo(x2,y2);octx.stroke();
+    octx.strokeStyle=act[i]?'#3ccf8e':col;octx.lineWidth=(act[i]?6:3)*r;octx.stroke();
+    for(const [x,y] of [[x1,y1],[x2,y2]]){octx.beginPath();octx.arc(x,y,11*r,0,7);octx.fillStyle='rgba(0,0,0,.55)';octx.fill();octx.lineWidth=3*r;octx.strokeStyle=col;octx.stroke()}
+    octx.font=`700 ${15*r}px Geist,system-ui,sans-serif`;octx.textAlign='center';octx.textBaseline='middle';octx.fillStyle=col;octx.fillText(i?'B':'A',x1,y1);
+  });
+}
+
+/* Linien ziehen */
+const pt=e=>{const b=ov.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
+function segD(p,L,cw,ch){const ax=L[0]*cw,ay=L[1]*ch,dx=L[2]*cw-ax,dy=L[3]*ch-ay,l=dx*dx+dy*dy||1,u=cl(((p.x-ax)*dx+(p.y-ay)*dy)/l);return Math.hypot(p.x-ax-u*dx,p.y-ay-u*dy)}
+let drag=null;
+ov.addEventListener('pointerdown',e=>{
+  if(busy)return;const p=pt(e),cw=ov.clientWidth,ch=ov.clientHeight;let bd=1e9,best=null;
+  S.lines.forEach((L,i)=>[0,1].forEach(k=>{const d=Math.hypot(p.x-L[k*2]*cw,p.y-L[k*2+1]*ch);if(d<bd){bd=d;best={i,k}}}));
+  if(bd<34)drag=best;else S.lines.forEach((L,i)=>{if(!drag&&segD(p,L,cw,ch)<22)drag={i,k:-1,px:p.x,py:p.y,L:L.slice()}});
+  if(drag){ov.setPointerCapture(e.pointerId);e.preventDefault()}
+});
+ov.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=pt(e),cw=ov.clientWidth,ch=ov.clientHeight,L=S.lines[drag.i];
+  if(drag.k>=0){L[drag.k*2]=cl(p.x/cw);L[drag.k*2+1]=cl(p.y/ch)}
+  else{const o=drag.L;let dx=(p.x-drag.px)/cw,dy=(p.y-drag.py)/ch;
+    dx=Math.min(1-Math.max(o[0],o[2]),Math.max(-Math.min(o[0],o[2]),dx));dy=Math.min(1-Math.max(o[1],o[3]),Math.max(-Math.min(o[1],o[3]),dy));
+    S.lines[drag.i]=[o[0]+dx,o[1]+dy,o[2]+dx,o[3]+dy]}
+  drawOv();
+});
+const endDrag=()=>{if(drag){drag=null;save();det=newDet()}};
+ov.addEventListener('pointerup',endDrag);ov.addEventListener('pointercancel',endDrag);
+
+/* Erkennung */
+const N=48;
+function sample(img,L){const W=img.width,H=img.height,d=img.data,o=new Float32Array(N*3);
+  for(let j=0;j<N;j++){const f=(j+.5)/N,x=Math.round(cl(L[0]+(L[2]-L[0])*f)*(W-1)),y=Math.round(cl(L[1]+(L[3]-L[1])*f)*(H-1)),p=(y*W+x)*4;o[j*3]=d[p];o[j*3+1]=d[p+1];o[j*3+2]=d[p+2]}
+  return o}
+function newDet(){return{bg:[null,null],on:[false,false],pend:null,warm:0}}
+function process(img,t,onHit){
+  const thr=S.sens,maxDt=S.dist/1.4;det.warm++;
+  for(let i=0;i<2;i++){
+    const s=sample(img,S.lines[i]);if(!det.bg[i]){det.bg[i]=s;continue}
+    let n=0;for(let j=0;j<N;j++){const q=j*3;if((Math.abs(s[q]-det.bg[i][q])+Math.abs(s[q+1]-det.bg[i][q+1])+Math.abs(s[q+2]-det.bg[i][q+2]))/3>thr)n++}
+    const fr=n/N,now=det.warm>8&&(det.on[i]?fr>.1:fr>.18),a=det.warm<=8?.5:now?.005:.08;
+    for(let j=0;j<N*3;j++)det.bg[i][j]+=(s[j]-det.bg[i][j])*a;
+    if(now&&!det.on[i]){
+      const p=det.pend;
+      if(p&&p.i!==i&&t>p.t&&t-p.t<=maxDt){onHit(p.t,t-p.t,p.i===0?'A → B':'B → A');det.pend=null}
+      else det.pend={i,t};
+    }
+    det.on[i]=now;act[i]=now?1:0;
+  }
+  if(det.pend&&t-det.pend.t>maxDt)det.pend=null;
+}
+
+/* Live-Kamera */
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#lStat').textContent='Dieser Browser erlaubt keinen Kamerazugriff. Seite über https in Chrome öffnen.';return}
+  stopCam();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:S.fps}}});
+  }catch(e){$('#lStat').textContent='Kein Kamerazugriff: '+e.name+'. In den Website-Einstellungen von Chrome die Kamera erlauben.';return}
+  track=stream.getVideoTracks()[0];mode='live';srcName='Live';
+  v.srcObject=stream;v.removeAttribute('src');await v.play().catch(()=>{});
+  const st=track.getSettings?track.getSettings():{};
+  setAspect(v.videoWidth||st.width||16,v.videoHeight||st.height||9);
+  $('#empty').hidden=true;$('#badge').hidden=false;
+  ['#bMeas','#bStopCam','#bReset'].forEach(s=>$(s).disabled=false);
+  setupZoom();det=newDet();lastT=null;fpsEst=0;
+  $('#lStat').textContent='Kamera läuft. Linien einrichten, dann „Messen“ einschalten.';
+  tick();
+}
+function setupZoom(){
+  const caps=track&&track.getCapabilities?track.getCapabilities():{};
+  if(caps.zoom){const z=$('#zoom');z.min=caps.zoom.min;z.max=caps.zoom.max;z.step=caps.zoom.step||.1;z.value=(track.getSettings().zoom)||caps.zoom.min;$('#zoomV').textContent=f1(z.value,1)+'×';$('#zoomW').hidden=false}
+  else $('#zoomW').hidden=true;
+}
+$('#zoom').oninput=e=>{const z=+e.target.value;$('#zoomV').textContent=f1(z,1)+'×';track&&track.applyConstraints({advanced:[{zoom:z}]}).catch(()=>{});det=newDet()};
+function stopCam(){
+  measuring=false;$('#bMeas').textContent='Messen: aus';
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;track=null}
+  v.srcObject=null;relWake();
+  if(mode==='live'){mode='none';$('#empty').hidden=false;$('#badge').hidden=true;['#bMeas','#bStopCam','#bReset'].forEach(s=>$(s).disabled=true);$('#zoomW').hidden=true}
+}
+function tick(){
+  if(mode!=='live'||!stream)return;
+  const handle=(now,meta)=>{
+    if(mode!=='live'||!stream)return;
+    const t=(meta&&(meta.captureTime||meta.mediaTime))?(meta.captureTime?meta.captureTime/1000:meta.mediaTime):now/1000;
+    if(lastT!=null){const d=t-lastT;if(d>0&&d<.5){frameDt=frameDt*.95+d*.05;fpsEst=1/frameDt}}
+    lastT=t;
+    if(v.videoWidth){
+      wctx.drawImage(v,0,0,wc.width,wc.height);
+      if(measuring)process(wctx.getImageData(0,0,wc.width,wc.height),t,(t0,dtv,dir)=>add(dtv,dir,'live',frameDt));
+      else act=[0,0];
+      drawOv();
+    }
+    $('#badge').textContent=`${measuring?'● Misst':'Bereit'} · ${fpsEst?f1(fpsEst,0):'–'} fps · ${S.log.length} gemessen`;
+    tick();
+  };
+  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(handle);
+  else requestAnimationFrame(n=>handle(n,null));
+}
+async function getWake(){if(window.TempoApp){TempoApp.keepScreenOn(true);return}try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function relWake(){if(window.TempoApp){TempoApp.keepScreenOn(false);return}try{wake&&wake.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&measuring)getWake()});
+$('#bCam').onclick=startCam;$('#bStopCam').onclick=stopCam;
+$('#bMeas').onclick=()=>{measuring=!measuring;det=newDet();$('#bMeas').textContent=measuring?'Messen: an':'Messen: aus';$('#bMeas').classList.toggle('pri',measuring);
+  if(measuring){getWake();$('#lStat').textContent='Misst. Grüne Linie = Fahrzeug erkannt.'}else{relWake();$('#lStat').textContent='Pausiert.'}};
+$('#bReset').onclick=()=>{det=newDet();$('#lStat').textContent='Hintergrund wird neu gelernt …'};
+
+/* Video-Datei auswerten */
+function seekVideo(t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',on);res()};
+  const on=()=>{if(v.requestVideoFrameCallback){v.requestVideoFrameCallback(()=>fin());setTimeout(fin,160)}else fin()};
+  v.addEventListener('seeked',on);setTimeout(fin,2500);v.currentTime=t})}
+$('#fVid').onchange=e=>{const f=e.target.files[0];if(!f)return;stopCam();mode='file';srcName=f.name||'Video';
+  v.srcObject=null;v.src=URL.createObjectURL(f);$('#empty').hidden=true;$('#badge').hidden=false;$('#badge').textContent=srcName;
+  v.onloadedmetadata=()=>{setAspect(v.videoWidth||16,v.videoHeight||9);analyseFile()};};
+async function analyseFile(){
+  if(busy)return;busy=true;cancel=false;det=newDet();$('#progW').hidden=false;
+  const dt=1/S.fps,D=isFinite(v.duration)?v.duration:0;let found=0;
+  $('#lStat').innerHTML='Analysiere Datei … <button id="bCancel" style="min-height:36px">Abbrechen</button>';$('#bCancel').onclick=()=>{cancel=true};
+  for(let f=0;f*dt<=D-dt*.5;f++){
+    if(cancel)break;const t=f*dt;await seekVideo(t);wctx.drawImage(v,0,0,wc.width,wc.height);
+    process(wctx.getImageData(0,0,wc.width,wc.height),t,(t0,dtv,dir)=>{add(dtv,dir,'Datei '+f1(t0,1)+' s',dt);found++});
+    if(f%3===0){$('#pbar').style.width=(t/D*100)+'%';drawOv()}
+  }
+  busy=false;act=[0,0];drawOv();$('#pbar').style.width='100%';
+  $('#lStat').textContent=(cancel?'Abgebrochen. ':'Fertig. ')+found+' Fahrzeug(e) gemessen.'+(!found&&!cancel?' Linien prüfen und Datei erneut wählen.':'');
+  $('#fVid').value='';
+}
+
+/* Protokoll */
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
+function add(dtv,dir,how,e){
+  const k=S.dist/dtv*3.6,lo=S.dist/(dtv+e)*3.6,hi=dtv>e?S.dist/(dtv-e)*3.6:null;
+  const r={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:stamp(),src:srcName,dir,dt:+dtv.toFixed(3),kmh:+k.toFixed(1),lo:+lo.toFixed(1),hi:hi==null?null:+hi.toFixed(1),how,dist:S.dist};
+  S.log.unshift(r);save();render();showLast(r);
+  const fl=$('#flash');fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),80);
+  if(S.vib&&k>S.limit&&navigator.vibrate)navigator.vibrate([80,60,80]);
+}
+function showLast(r){
+  $('#big').innerHTML=esc(f1(r.kmh,0))+'<small>km/h</small>';
+  $('#rsub').innerHTML=`<b>${esc(r.dir)}</b> · Δt ${esc(f1(r.dt,2))} s · Bereich ${esc(f1(r.lo,0))}–${r.hi==null?'?':esc(f1(r.hi,0))} km/h · ${esc(r.at.slice(-8))}`;
+}
+function render(){
+  const L=S.log,n=L.length,ks=L.map(r=>r.kmh).sort((a,b)=>a-b);
+  const avg=n?ks.reduce((a,b)=>a+b,0)/n:0,v85=n?ks[Math.max(0,Math.ceil(.85*n)-1)]:0,over=ks.filter(k=>k>S.limit).length;
+  const st=[[n,'Messungen'],[n?f1(avg,0):'–','Ø km/h'],[n?f1(v85,0):'–','V85 km/h'],[n?f1(ks[n-1],0):'–','Max km/h'],[n?`${over} (${f1(over/n*100,0)} %)`:'–',`über ${S.limit} km/h`]];
+  $('#stats').innerHTML=st.map(([a,b])=>`<div><b class="num">${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+  if(!n){$('#tblW').innerHTML='<p class="hint">Noch keine Messungen.</p>';return}
+  const rows=L.slice(0,300);
+  $('#tblW').innerHTML=`<table class="stack"><thead><tr><th>Zeitpunkt</th><th>Quelle</th><th>Richtung</th><th class="r">Δt</th><th class="r">km/h</th><th class="r">Bereich</th><th></th></tr></thead><tbody>${
+    rows.map(r=>`<tr><td class="num" data-l="Zeitpunkt">${esc(r.at)}</td><td data-l="Quelle">${esc(r.how)}</td><td data-l="Richtung">${esc(r.dir)}</td><td class="r num" data-l="Δt">${esc(f1(r.dt,2))} s</td><td class="r num ${r.kmh>S.limit?'over':''}" data-l="km/h">${esc(f1(r.kmh,1))}</td><td class="r num" data-l="Bereich">${esc(f1(r.lo,0))}–${r.hi==null?'?':esc(f1(r.hi,0))}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="Messung löschen">✕</button></td></tr>`).join('')}</tbody></table>${n>300?`<p class="hint">Zeigt die letzten 300 von ${n}. Alle stehen in der CSV.</p>`:''}`;
+}
+$('#tblW').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;S.log=S.log.filter(r=>String(r.id)!==b.dataset.id);save();render()});
+function csv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  return ['Zeitpunkt;Quelle;Richtung;Abstand_m;Delta_t_s;kmh;kmh_min;kmh_max'].concat(S.log.map(r=>[q(r.at),q(r.how),q(r.dir),f1(r.dist||S.dist,1),f1(r.dt,3),f1(r.kmh,1),f1(r.lo,1),r.hi==null?'':f1(r.hi,1)].join(';'))).join('\n')}
+$('#bCsv').onclick=()=>{if(window.TempoApp){TempoApp.shareCsv(csv());return}const b=new Blob(['﻿'+csv()],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
+  const d=new Date();a.download=`tempomessung-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;document.body.appendChild(a);a.click();a.remove()};
+$('#bCopy').onclick=()=>{try{navigator.clipboard.writeText(csv()).then(()=>{$('#cStat').textContent='In die Zwischenablage kopiert.'},()=>{$('#cStat').textContent='Kopieren nicht erlaubt, bitte „CSV laden“ nutzen.'})}catch(e){$('#cStat').textContent='Kopieren nicht erlaubt.'}};
+let clrT=0;$('#bClr').onclick=e=>{const b=e.currentTarget;
+  if(b.dataset.c){S.log=[];save();render();b.textContent='Leeren';delete b.dataset.c;clearTimeout(clrT);return}
+  b.dataset.c=1;b.textContent='Wirklich leeren?';clrT=setTimeout(()=>{b.textContent='Leeren';delete b.dataset.c},3000)};
+
+/* Einstellungen */
+function syncSet(){$('#dist').value=S.dist;$('#fps').value=String(S.fps);$('#sens').value=S.sens;$('#sensV').textContent=S.sens;$('#lim').value=S.limit;$('#vib').checked=!!S.vib}
+$('#dist').onchange=e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(x>0){S.dist=x;save()}syncSet()};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dist=+b.dataset.d;save();syncSet()});
+$('#fps').onchange=e=>{S.fps=+e.target.value;save();if(mode==='live')startCam()};
+$('#sens').oninput=e=>{S.sens=+e.target.value;$('#sensV').textContent=S.sens;save()};
+$('#lim').onchange=e=>{const x=+e.target.value;if(x>0){S.limit=x;save();render()}syncSet()};
+$('#vib').onchange=e=>{S.vib=e.target.checked;save()};
+
+const ro=new ResizeObserver(sizeOv);ro.observe(stage);
+if(window.TempoApp)$('#bCsv').textContent='CSV teilen';
+syncSet();setAspect(16,9);render();if(S.log[0])showLast(S.log[0]);
+if(!window.isSecureContext)$('#lStat').textContent='Achtung: Die Seite läuft nicht über https, die Kamera wird blockiert.';
+}
+</script>
+</body>
+</html>
